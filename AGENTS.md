@@ -1,6 +1,6 @@
 # Workout Tracker
 
-Static phone logger. `index.html` is the page (CSS and the beep stay inline). `src/app.js` is the classic script the page loads. There is no build and no `dist/`. Archived routines under `src/workouts/archived/` and `src/workouts/archived2/` stay as they are.
+Static phone logger. `index.html` is the page (CSS stays inline). The rest-timer beep is `sounds/beep.mp3`. `src/app.js` is the classic script the page loads. There is no build and no `dist/`. Archived routines under `src/workouts/archived/` and `src/workouts/archived2/` stay as they are.
 
 The live URL is `https://www.clickthisnick.com/workout-tracker/`. Keep that path, `index.html`, and `src/app.js` working. `localStorage` keys `wt_in_progress`, `wt_cache_active`, `wt_cache_routine_*`, and `wt_last_saved` stay readable.
 
@@ -22,7 +22,7 @@ npm run check
 - Keep archived workout files. Don't reformat `src/workouts/`.
 - Every bug fix gets a test.
 - Don't lower the coverage floor (`package.json` `test` script: lines 90, branches 67, functions 88 on `src/app.js`).
-- Don't raise the size budget in `scripts/size-budget.js` (currently 128648 bytes for `index.html` + `src/app.js`).
+- Don't raise the size budget in `scripts/size-budget.js` (currently 98470 bytes for `index.html` + `src/app.js`).
 - Don't make visible UI changes unless asked. The inline `#topStatus` size is 14px on purpose.
 - Keep existing URLs and the in-progress `localStorage` shape working.
 
