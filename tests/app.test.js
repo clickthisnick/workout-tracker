@@ -552,6 +552,61 @@ describe('routines on disk', () => {
     assert(data.name === 'Arms', 'comment lines are ignored');
   });
 
+  it('loads picker labels in parallel and keeps the same order', async () => {
+    const started = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const fetch = (url, options) => {
+      started.push({ url: String(url), cache: options && options.cache });
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          inFlight -= 1;
+          fileFetch(url).then(resolve, reject);
+        }, 25);
+      });
+    };
+    const app = boot('', { fetch });
+    const select = app.el('selectWorkout');
+    let labels = [];
+    for (let i = 0; i < 40; i += 1) {
+      labels = select.options
+        .filter((option) => option.value)
+        .map((option) => `${option.value}:${option.textContent}`);
+      if (labels.length >= 8) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    const urls = started.map((item) => item.url);
+    assert(
+      urls.some((url) => url.indexOf('/src/workouts/active.json') !== -1),
+      'active.json is fetched for the picker'
+    );
+    assert(
+      urls.every((url) => url.indexOf('?t=') === -1),
+      'picker fetches are not cache-busted'
+    );
+    assert(
+      started.every((item) => item.cache !== 'no-store'),
+      'picker fetches allow normal HTTP caching'
+    );
+    assert(maxInFlight > 1, `routine fetches overlap, max in flight ${maxInFlight}`);
+    const expected = [
+      'back.json:Back/Core',
+      'dbchest.json:Chest/Arms',
+      'stretch.json:Stretch',
+      'homechest.json:Home Chest',
+      'home_cable_abs.json:Abs',
+      'home_cable_arm.json:Home Cable Arms',
+      'home_cable_shoulders.json:Shoulders',
+      'innodigym_circuit.json:Workout'
+    ];
+    assert(
+      labels.join('|') === expected.join('|'),
+      `picker labels and order stay the same, got ${labels.join(', ')}`
+    );
+  });
+
   it('starts a routine from the picker and uses the cache when offline', async () => {
     const online = boot('', { fetch: fileFetch });
     await online.sandbox.loadWorkoutOptions();
