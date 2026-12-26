@@ -12,8 +12,8 @@ for (const file of files) {
   console.log(`${file} ${bytes}`);
 }
 
-// 127624 bytes today, plus 1KB for a comment or a small fix.
-const BUDGET = 128648;
+// 97446 bytes today, plus 1KB for a comment or a small fix.
+const BUDGET = 98470;
 console.log(`shipped ${total} / budget ${BUDGET}`);
 if (total > BUDGET) {
   console.error(`Shipped files grew past ${BUDGET} bytes.`);

@@ -11,9 +11,9 @@ Designed to fit on one iPhone screen without scrolling during normal use.
 - Hosted as a static site on GitHub Pages — **no backend, no server-side code**.
 - The page is static `index.html` plus `src/app.js` (a classic script, no build step):
   - No external CSS files (theme is inlined in a `<style>` block).
-  - No external audio files — the rest-timer sound is an mp3 embedded
-    directly as a base64 `data:` URI in a hidden `<audio>` element, with a
-    synthesized Web Audio tone as a fallback if playback fails.
+  - The rest-timer sound is `sounds/beep.mp3`, referenced by a hidden
+    `<audio>` element with `preload="none"`, with a synthesized Web Audio
+    tone as a fallback if playback fails.
   - `index.html` is still the URL. `src/app.js` is loaded from the same directory.
 - Must work with **low data and intermittent/no connectivity** after the first load:
   - Routine data, once fetched, is cached in `localStorage` and reused if a later
@@ -117,6 +117,9 @@ Designed to fit on one iPhone screen without scrolling during normal use.
   (`wt_cache_active`, `wt_cache_routine_<file>`). If a later fetch fails
   (offline), the cached copy is used instead, with a "📴 Offline" status
   message.
+- The picker loads `active.json` and then fetches the listed routine files
+  in parallel, using normal HTTP caching, so labels can appear without
+  waiting on sequential uncached requests.
 
 ## Core features
 
@@ -233,14 +236,16 @@ Designed to fit on one iPhone screen without scrolling during normal use.
 
 ## Known fixes applied (vs. original implementation)
 
-- Removed dependency on `assets/ceruleanBootswatch.min.css` and
-  `sounds/a-tone-multiplied.mp3` as external files (the beep is embedded
-  as a data URI). Those unused copies are not in the repo.
+- Removed dependency on `assets/ceruleanBootswatch.min.css`. The rest-timer
+  beep later moved back to a separate `sounds/beep.mp3` file so the first
+  page download is not dominated by the audio clip.
 - Fixed invalid `pass;` statement (Python syntax) in the timer reset logic.
 - Fixed an undefined `name` reference in the boot/auto-start logic.
 - Fixed `currentWorkout` being a shared object reference to `previousWorkout`
   (now a deep copy).
-- Added cache-busting (`?t=Date.now()`, `cache: 'no-store'`) to routine fetches.
+- Added cache-busting (`?t=Date.now()`, `cache: 'no-store'`) to routine
+  fetches. The picker later switched those list fetches to parallel
+  requests with normal HTTP caching.
 - Replaced `location.href`-based navigation between exercises/Home with
   `history.replaceState`/`pushState` + in-place re-render, fixing offline use
   (see "SPA-style navigation" above).

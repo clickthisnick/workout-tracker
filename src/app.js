@@ -97,9 +97,8 @@
     const GH_BRANCH = 'main';
 
     // ---------------------------------------------------------------
-    // Timer-complete sound: plays the embedded a-tone-multiplied.mp3
-    // (embedded as a base64 data URI, so no external file dependency),
-    // falling back to a synthesized tone if playback fails for any reason.
+    // Timer-complete sound: plays sounds/beep.mp3 from the hidden audio
+    // element, falling back to a synthesized tone if playback fails.
     // ---------------------------------------------------------------
     let audioCtx = null;
     let timerInterval = '';
@@ -143,6 +142,9 @@
 
       const audioEl = document.getElementById('beepSound');
       if (audioEl) {
+        // The clip uses preload="none" so the first page load stays small.
+        // Start fetching it on the same user gesture that unlocks playback.
+        audioEl.preload = 'auto';
         audioEl.muted = true;
         const p = audioEl.play();
         const reset = () => {
@@ -229,9 +231,7 @@
       const fromData = (data) =>
         data && typeof data.name === 'string' && data.name.trim() ? data.name.trim() : file;
       try {
-        const response = await fetch(`${baseUrl}/src/workouts/${file}?t=${Date.now()}`, {
-          cache: 'no-store'
-        });
+        const response = await fetch(`${baseUrl}/src/workouts/${file}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = parseJsonWithComments(await response.text());
         localStorage.setItem(cacheKey, JSON.stringify(data));
@@ -252,9 +252,7 @@
     const loadWorkoutOptions = async () => {
       let workouts;
       try {
-        const response = await fetch(`${baseUrl}/src/workouts/active.json?t=${Date.now()}`, {
-          cache: 'no-store'
-        });
+        const response = await fetch(`${baseUrl}/src/workouts/active.json`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         workouts = parseJsonWithComments(await response.text());
         localStorage.setItem('wt_cache_active', JSON.stringify(workouts));
@@ -283,10 +281,9 @@
         return;
       }
       const select = document.getElementById('selectWorkout');
-      const labels = [];
-      for (const file of workoutNames) {
-        labels.push({ file, name: await routineLabel(file) });
-      }
+      const labels = await Promise.all(
+        workoutNames.map(async (file) => ({ file, name: await routineLabel(file) }))
+      );
       const counts = {};
       for (const item of labels) counts[item.name] = (counts[item.name] || 0) + 1;
       for (const item of labels) {

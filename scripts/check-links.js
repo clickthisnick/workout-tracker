@@ -29,6 +29,18 @@ if (!html.includes('src="src/app.js"')) {
   failures.push('index.html must load src/app.js');
 }
 
+if (!html.includes('id="beepSound"') || !html.includes('preload="none"')) {
+  failures.push('index.html must include the beep audio with preload="none"');
+}
+
+if (!html.includes('src="sounds/beep.mp3"')) {
+  failures.push('index.html must load sounds/beep.mp3');
+}
+
+if (html.includes('data:audio')) {
+  failures.push('index.html must not embed the beep as a data URI');
+}
+
 if (failures.length) {
   for (const failure of failures) console.error(failure);
   process.exit(1);
