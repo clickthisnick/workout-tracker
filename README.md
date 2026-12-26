@@ -2,7 +2,7 @@
 
 A phone-friendly workout logger: static `index.html` plus `src/app.js`, no framework, no build, and no backend. Routines live in `src/workouts/*.json`. `src/workouts/active.json` lists the routines shown in the picker. The live site is [https://www.clickthisnick.com/workout-tracker/](https://www.clickthisnick.com/workout-tracker/).
 
-Logging works offline after the page has loaded once. Reps, weight, time, the current exercise or circuit round, and your settings are stored in the URL and copied to `localStorage` under `wt_in_progress`, so a reload at the gym can restore an unfinished session.
+Logging works offline after the page has loaded once. A service worker caches the page, `src/app.js`, the beep, and the active routines so a later gym visit can cold-start with no signal. Reps, weight, time, the current exercise or circuit round, and your settings are stored in the URL and copied to `localStorage` under `wt_in_progress`, so a reload at the gym can restore an unfinished session.
 
 ## Run locally
 

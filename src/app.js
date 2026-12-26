@@ -24,8 +24,40 @@
     const document = root.document;
     const location = root.location;
     const history = root.history;
-    const localStorage = root.localStorage;
-    const sessionStorage = root.sessionStorage;
+    function guardedStorage(read) {
+      const mem = new Map();
+      const memory = {
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+        removeItem: (k) => mem.delete(k)
+      };
+      let store = memory;
+      let failed = false;
+      try {
+        store = read() || memory;
+        store.getItem('');
+      } catch (e) {
+        failed = true;
+        store = memory;
+      }
+      const use = (op, fb) => {
+        if (!failed) {
+          try {
+            return op();
+          } catch (e) {
+            failed = true;
+          }
+        }
+        return fb();
+      };
+      return {
+        getItem: (k) => use(() => store.getItem(k), () => memory.getItem(k)),
+        setItem: (k, v) => use(() => store.setItem(k, v), () => memory.setItem(k, v)),
+        removeItem: (k) => use(() => store.removeItem(k), () => memory.removeItem(k))
+      };
+    }
+    const localStorage = guardedStorage(() => root.localStorage);
+    const sessionStorage = guardedStorage(() => root.sessionStorage);
     const navigator = root.navigator;
     const window = root;
     const fetch = root.fetch.bind(root);
@@ -35,9 +67,7 @@
     const setInterval = root.setInterval.bind(root);
     const clearInterval = root.clearInterval.bind(root);
 
-    // ---------------------------------------------------------------
     // Config
-    // ---------------------------------------------------------------
     // Workout files live relative to index.html. Resolve them against the
     // page origin + directory so the same build works hosted at a sub-path
     // (https://www.clickthisnick.com/workout-tracker/) and served locally.
@@ -96,10 +126,8 @@
     const GH_REPO = 'workout-tracker';
     const GH_BRANCH = 'main';
 
-    // ---------------------------------------------------------------
     // Timer-complete sound: plays sounds/beep.mp3 from the hidden audio
     // element, falling back to a synthesized tone if playback fails.
-    // ---------------------------------------------------------------
     let audioCtx = null;
     let timerInterval = '';
     let currentTimer = 0;
@@ -210,13 +238,11 @@
       }
     }
 
-    // ---------------------------------------------------------------
     // Loading the list of workouts / a specific workout
     //
     // Routine files may contain lines starting with "//" (left behind
     // by pasting an emailed entry that included instructions). Strip
     // those before parsing so plain JSON.parse still works.
-    // ---------------------------------------------------------------
     /**
      * Strip emailed `//` instructions and parse a routine or session.
      * @param {string} text
@@ -234,10 +260,11 @@
         const response = await fetch(`${baseUrl}/src/workouts/${file}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = parseJsonWithComments(await response.text());
-        localStorage.setItem(cacheKey, JSON.stringify(data));
+        try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (err) {}
         return fromData(data);
       } catch (e) {
-        const cached = localStorage.getItem(cacheKey);
+        let cached = null;
+        try { cached = localStorage.getItem(cacheKey); } catch (err) {}
         if (cached) {
           try {
             return fromData(JSON.parse(cached));
@@ -255,10 +282,11 @@
         const response = await fetch(`${baseUrl}/src/workouts/active.json`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         workouts = parseJsonWithComments(await response.text());
-        localStorage.setItem('wt_cache_active', JSON.stringify(workouts));
+        try { localStorage.setItem('wt_cache_active', JSON.stringify(workouts)); } catch (err) {}
       } catch (e) {
         console.warn('Could not fetch active.json, falling back to cache', e);
-        const cached = localStorage.getItem('wt_cache_active');
+        let cached = null;
+        try { cached = localStorage.getItem('wt_cache_active'); } catch (err) {}
         if (cached) {
           try {
             workouts = JSON.parse(cached);
@@ -299,15 +327,14 @@
       let resp;
 
       try {
-        const response = await fetch(`${baseUrl}/src/workouts/${routine}?t=${Date.now()}`, {
-          cache: 'no-store'
-        });
+        const response = await fetch(`${baseUrl}/src/workouts/${routine}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         resp = parseJsonWithComments(await response.text());
-        localStorage.setItem(cacheKey, JSON.stringify(resp));
+        try { localStorage.setItem(cacheKey, JSON.stringify(resp)); } catch (err) {}
       } catch (e) {
         console.warn(`Could not fetch ${routine}, falling back to cache`, e);
-        const cached = localStorage.getItem(cacheKey);
+        let cached = null;
+        try { cached = localStorage.getItem(cacheKey); } catch (err) {}
         if (cached) {
           try {
             resp = JSON.parse(cached);
@@ -376,9 +403,7 @@
       reloadPage(url);
     };
 
-    // ---------------------------------------------------------------
     // Small helpers
-    // ---------------------------------------------------------------
     function decodeQueryParam(p) {
       const normalized = String(p == null ? '' : p).replace(/\+/g, ' ');
       try {
@@ -404,7 +429,6 @@
       renderPage();
     }
 
-    // ---------------------------------------------------------------
     // In-progress workout backup (localStorage)
     //
     // The URL's query string is the primary source of truth (so links can be
@@ -414,7 +438,6 @@
     // does have cached -- which would otherwise silently lose all progress.
     // As a safety net, the same state is mirrored into localStorage and
     // restored on boot if the URL doesn't already have it.
-    // ---------------------------------------------------------------
     const IN_PROGRESS_KEY = 'wt_in_progress';
     const LAST_SAVED_KEY = 'wt_last_saved';
     // circuit/sets and the settings params have to travel with the backup.
@@ -821,9 +844,7 @@
       if (el) el.textContent = message;
     }
 
-    // ---------------------------------------------------------------
     // Workflow: select / start / navigate
-    // ---------------------------------------------------------------
     function startWorkout(workoutName) {
       const picker = document.getElementById('picker');
       if (picker) picker.hidden = true;
@@ -1049,9 +1070,7 @@
       reloadPage(url);
     }
 
-    // ---------------------------------------------------------------
     // Rendering
-    // ---------------------------------------------------------------
     function renderPage() {
       // Since navigation between exercises no longer reloads the page (see
       // reloadPage), reset per-exercise state that previously got a clean
@@ -1218,11 +1237,9 @@
       );
     }
 
-    // ---------------------------------------------------------------
     // Edit mode: lets you change defaults (quick-button increments, rest
     // timer length) on the fly. Saved into the URL's query parameters so
     // they survive a page reload/bookmark.
-    // ---------------------------------------------------------------
     function syncEditPanel() {
       const panel = document.getElementById('editPanel');
       const main = document.getElementById('mainContent');
@@ -1336,9 +1353,7 @@
       syncWebMcpTools();
     }
 
-    // ---------------------------------------------------------------
     // Timer
-    // ---------------------------------------------------------------
     function saveTime() {
       let times = document.getElementById('times').value;
       let timeValue = currentTimerStart
@@ -1428,14 +1443,12 @@
       }, 500);
     }
 
-    // ---------------------------------------------------------------
     // Save workout: draft an email with just today's entry (not the
     // whole file) plus a link to edit the routine on GitHub. Open the
     // email, paste the entry into the "workouts" array, commit.
     //
     // Add ?email=you@example.com to the URL (and bookmark/save that
     // link) so your address isn't stored anywhere in this file.
-    // ---------------------------------------------------------------
     function saveWorkout() {
       let currentWorkout;
       try {
@@ -1507,10 +1520,8 @@
       );
     }
 
-    // ---------------------------------------------------------------
     // WebMCP (progressive enhancement). Browsers without
     // document.modelContext.registerTool ignore this entirely.
-    // ---------------------------------------------------------------
     let webMcpController = null;
     let webMcpMode = '';
 
@@ -1915,9 +1926,7 @@
       }
     }
 
-    // ---------------------------------------------------------------
     // Boot
-    // ---------------------------------------------------------------
     document.getElementById('reps').addEventListener('input', () => {
       refreshQuickButtons();
       persistCurrentState();
@@ -1934,6 +1943,23 @@
         persistCurrentState();
       }
     });
+    const bind = (id, type, fn) => document.getElementById(id).addEventListener(type, fn);
+    bind('selectWorkout', 'change', selectWorkout);
+    bind('homeBtn', 'click', goHome);
+    bind('editToggle', 'click', toggleEditMode);
+    bind('applySettingsBtn', 'click', applyEditPanel);
+    bind('closeSettingsBtn', 'click', toggleEditMode);
+    bind('prevExerciseBtn', 'click', prevExercise);
+    bind('nextExerciseBtn', 'click', nextExercise);
+    bind('saveTimeBtn', 'click', saveTime);
+    bind('dismissWaterBtn', 'click', dismissWaterBanner);
+    bind('circuitPrevBtn', 'click', circuitPrevRound);
+    bind('circuitNextBtn', 'click', circuitNextRound);
+    bind('saveWorkoutBtn', 'click', saveWorkout);
+    bind('timerBtn', 'click', resetTimer);
+    try {
+      if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+    } catch (e) {}
 
     function stateIsResumable(state) {
       if (!state || !state.name || !state.currentWorkout || !state.previousWorkout) return false;

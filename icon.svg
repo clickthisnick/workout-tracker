@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Workout Tracker">
+  <rect width="64" height="64" rx="12" fill="#0d0d0d"/>
+  <rect x="8" y="28" width="8" height="8" rx="1" fill="#a84444"/>
+  <rect x="48" y="28" width="8" height="8" rx="1" fill="#a84444"/>
+  <rect x="16" y="22" width="6" height="20" rx="1" fill="#f0f0f0"/>
+  <rect x="42" y="22" width="6" height="20" rx="1" fill="#f0f0f0"/>
+  <rect x="22" y="30" width="20" height="4" rx="1" fill="#a84444"/>
+</svg>

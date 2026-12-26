@@ -2,7 +2,7 @@
 
 Static phone logger. `index.html` is the page (CSS stays inline). The rest-timer beep is `sounds/beep.mp3`. `src/app.js` is the classic script the page loads. There is no build and no `dist/`. Archived routines under `src/workouts/archived/` and `src/workouts/archived2/` stay as they are.
 
-The live URL is `https://www.clickthisnick.com/workout-tracker/`. Keep that path, `index.html`, and `src/app.js` working. `localStorage` keys `wt_in_progress`, `wt_cache_active`, `wt_cache_routine_*`, and `wt_last_saved` stay readable.
+The live URL is `https://www.clickthisnick.com/workout-tracker/`. Keep that path, `index.html`, `src/app.js`, `sw.js`, and `manifest.webmanifest` working. `localStorage` keys `wt_in_progress`, `wt_cache_active`, `wt_cache_routine_*`, and `wt_last_saved` stay readable.
 
 ## Before you finish
 

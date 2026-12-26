@@ -18,8 +18,12 @@ Designed to fit on one iPhone screen without scrolling during normal use.
 - Must work with **low data and intermittent/no connectivity** after the first load:
   - Routine data, once fetched, is cached in `localStorage` and reused if a later
     fetch fails (e.g. no signal at the gym).
+  - A service worker caches the page shell and active routines so a later visit
+    can cold-start offline.
   - Logging a workout (reps/weights/times, navigation, timer, saving, going
     home) requires no network at all once the page itself has loaded once.
+  - Private mode or a full storage quota must not block loading; storage writes
+    fall back to memory for that page load.
 - **SPA-style navigation (critical for offline use)**: Prev/Next/start
   workout/Home no longer perform a real page navigation
   (`location.href = ...`). Each of those produced a unique URL+querystring
@@ -243,9 +247,9 @@ Designed to fit on one iPhone screen without scrolling during normal use.
 - Fixed an undefined `name` reference in the boot/auto-start logic.
 - Fixed `currentWorkout` being a shared object reference to `previousWorkout`
   (now a deep copy).
-- Added cache-busting (`?t=Date.now()`, `cache: 'no-store'`) to routine
-  fetches. The picker later switched those list fetches to parallel
-  requests with normal HTTP caching.
+- Routine fetches use normal HTTP caching so GitHub Pages `max-age=600`
+  can make repeat loads instant. The picker loads those list fetches in
+  parallel.
 - Replaced `location.href`-based navigation between exercises/Home with
   `history.replaceState`/`pushState` + in-place re-render, fixing offline use
   (see "SPA-style navigation" above).

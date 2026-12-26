@@ -776,3 +776,137 @@ describe('WebMCP', () => {
     assert(moved.round.index === 1, 'next round tool advances');
   });
 });
+
+describe('storage guards and wiring', () => {
+  function quotaStorage() {
+    return {
+      getItem() {
+        return null;
+      },
+      setItem() {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem() {}
+    };
+  }
+
+  it('boots when storage access throws', async () => {
+    const app = boot('', { throwStorageAccess: true, fetch: fileFetch });
+    await app.sandbox.loadWorkoutOptions();
+    const match = app.el('selectWorkout').options.find((option) => option.value === 'home_cable_abs.json');
+    assert(match && match.textContent === 'Abs', 'picker still loads when storage is blocked');
+    assert(app.el('workout').hidden === true, 'blocked storage still shows the picker');
+  });
+
+  it('loads a routine when cache writes exceed the quota', async () => {
+    const app = boot('', { localStorage: quotaStorage(), fetch: fileFetch });
+    await app.sandbox.loadWorkoutOptions();
+    app.el('selectWorkout').value = 'home_cable_abs.json';
+    app.sandbox.selectWorkout();
+    await app.settle();
+    assert(app.param('name') === 'Abs', 'quota errors do not trip the fetch error handler');
+    assert(app.el('workout').hidden === false, 'the workout view still opens');
+    assert(
+      app.el('topStatus').textContent.indexOf('Couldn\'t load') === -1,
+      `quota must not look like a fetch failure, got ${app.el('topStatus').textContent}`
+    );
+  });
+
+  it('starts a routine without cache-busting the fetch', async () => {
+    const started = [];
+    const fetch = (url, options) => {
+      started.push({ url: String(url), cache: options && options.cache });
+      return fileFetch(url);
+    };
+    const app = boot('', { fetch });
+    await app.sandbox.getData('home_cable_abs.json');
+    await app.settle();
+    const routineFetches = started.filter((item) => item.url.indexOf('home_cable_abs.json') !== -1);
+    assert(routineFetches.length >= 1, 'the routine file is fetched');
+    assert(
+      routineFetches.every((item) => item.url.indexOf('?t=') === -1),
+      'routine fetches are not cache-busted'
+    );
+    assert(
+      routineFetches.every((item) => item.cache !== 'no-store'),
+      'routine fetches allow normal HTTP caching'
+    );
+    assert(app.el('workout').hidden === false, 'the uncached routine still opens');
+  });
+
+  it('wires buttons and the picker through addEventListener', async () => {
+    const picker = boot('', { fetch: fileFetch });
+    await picker.sandbox.loadWorkoutOptions();
+    picker.el('selectWorkout').value = 'home_cable_abs.json';
+    picker.fireEl('selectWorkout', 'change');
+    await picker.settle();
+    assert(picker.param('file') === 'home_cable_abs.json', 'changing the picker starts the routine');
+
+    const app = boot(oneExercise());
+    app.flush();
+    app.el('reps').value = '12';
+    app.fireEl('nextExerciseBtn', 'click');
+    assert(app.param('currentExerciseId') === '1', 'Next is wired');
+    app.fireEl('prevExerciseBtn', 'click');
+    assert(app.param('currentExerciseId') === '0', 'Prev is wired');
+    app.fireEl('timerBtn', 'click');
+    assert(app.el('timer').textContent.indexOf('s') !== -1, 'Timer is wired');
+    app.fireEl('editToggle', 'click');
+    assert(app.param('settings') === '1', 'Settings is wired');
+    app.el('cfgWeightInc').value = '2.5';
+    app.fireEl('applySettingsBtn', 'click');
+    assert(app.param('weightInc') === '2.5', 'Apply is wired');
+    app.fireEl('editToggle', 'click');
+    app.fireEl('closeSettingsBtn', 'click');
+    assert(app.param('settings') == null, 'Done is wired');
+    app.sandbox.resetTimer();
+    app.fireEl('saveTimeBtn', 'click');
+    app.fireEl('saveWorkoutBtn', 'click');
+    assert(app.workout().endMilliseconds > 0, 'Save Workout is wired');
+  });
+
+  it('wires circuit and home controls', () => {
+    const app = boot(
+      session(
+        [
+          { name: 'Cable Squats', reps: '10', weights: '12' },
+          { name: 'Push-Ups', reps: '12', weights: '12' }
+        ],
+        [
+          { name: 'Cable Squats', reps: '', weights: '', times: '' },
+          { name: 'Push-Ups', reps: '', weights: '', times: '' }
+        ],
+        { circuit: '1', sets: '3', timerDefault: '1' }
+      ),
+      { fakeDate: true, now: 1_700_000_000_000, confirm: () => true }
+    );
+    app.flush();
+    app.fireEl('circuitNextBtn', 'click');
+    assert(app.param('currentRound') === '1', 'Next Round is wired');
+    app.fireEl('circuitPrevBtn', 'click');
+    assert(app.param('currentRound') === '0', 'Prev Round is wired');
+    app.sandbox.resetTimer();
+    app.advance(1000);
+    app.tick();
+    app.fireEl('dismissWaterBtn', 'click');
+    assert(
+      app.el('circuitWaterBanner').className.indexOf('visible') === -1,
+      'the water-break Done button is wired'
+    );
+    app.fireEl('homeBtn', 'click');
+    assert(app.el('workout').hidden === true, 'Home is wired');
+  });
+
+  it('registers the service worker when the browser supports it', () => {
+    const registered = [];
+    boot('', {
+      serviceWorker: {
+        register(url) {
+          registered.push(url);
+          return Promise.resolve();
+        }
+      }
+    });
+    assert(registered[0] === 'sw.js', `service worker registered, got ${registered.join(',')}`);
+  });
+});
