@@ -36,4 +36,4 @@ npm run check
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` and `pull_request` with `permissions: contents: read`, Node 24, `npm ci`, then `npm run check`. Dependabot opens monthly grouped npm updates and weekly grouped GitHub Actions and pip updates. Version updates and security updates are grouped separately for each ecosystem.
+`.github/workflows/ci.yml` runs on `push` and `pull_request` with `permissions: contents: read`, Node 26, `npm ci`, then `npm run check`. Dependabot opens monthly grouped npm updates and weekly grouped GitHub Actions and pip updates. Version updates and security updates are grouped separately for each ecosystem.
