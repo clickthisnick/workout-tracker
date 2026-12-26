@@ -81,8 +81,8 @@ function fileFetch(url) {
  */
 function boot(search, options) {
   const opts = options || {};
-  const storage = memoryStorage(opts.storage);
-  const sessionStore = memoryStorage(opts.session);
+  const storage = opts.localStorage || memoryStorage(opts.storage);
+  const sessionStore = opts.sessionStorage || memoryStorage(opts.session);
   const elMap = {};
   const anchors = [];
   const intervals = [];
@@ -164,6 +164,9 @@ function boot(search, options) {
       click() {
         this.clicked = true;
         if (typeof this.onclick === 'function') this.onclick();
+        this.listeners
+          .filter((entry) => entry.type === 'click')
+          .forEach((entry) => entry.fn({ target: this }));
       }
     };
     let html = '';
@@ -337,6 +340,21 @@ function boot(search, options) {
   };
   sandbox.copied = [];
   if (opts.modelContext) sandbox.document.modelContext = opts.modelContext;
+  if (opts.serviceWorker) sandbox.navigator.serviceWorker = opts.serviceWorker;
+  if (opts.throwStorageAccess) {
+    Object.defineProperty(sandbox, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('The operation is insecure.');
+      }
+    });
+    Object.defineProperty(sandbox, 'sessionStorage', {
+      configurable: true,
+      get() {
+        throw new Error('The operation is insecure.');
+      }
+    });
+  }
   install(sandbox);
 
   return {
@@ -364,6 +382,12 @@ function boot(search, options) {
     },
     fire(type, target) {
       documentListeners
+        .filter((entry) => entry.type === type)
+        .forEach((entry) => entry.fn({ target }));
+    },
+    fireEl(id, type) {
+      const target = getEl(id);
+      target.listeners
         .filter((entry) => entry.type === type)
         .forEach((entry) => entry.fn({ target }));
     },

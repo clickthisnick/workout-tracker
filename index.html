@@ -4,9 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0d0d" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; script-src-attr 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'"
     />
     <title>Workout Tracker</title>
     <style>
@@ -457,7 +459,7 @@
     <section id="picker" aria-label="Choose a routine">
       <h1 id="pageHeading">Workout Tracker</h1>
       <label id="routineLabel" for="selectWorkout">Routine</label>
-      <select id="selectWorkout" data-testid="routine-picker" onchange="selectWorkout()">
+      <select id="selectWorkout" data-testid="routine-picker">
         <option value="" disabled selected>Choose a workout</option>
       </select>
     </section>
@@ -474,7 +476,6 @@
               class="icon-btn"
               type="button"
               data-testid="home"
-              onclick="goHome()"
               aria-label="Home"
             >
               🏠 <span class="btn-label">Home</span>
@@ -484,7 +485,6 @@
               class="icon-btn"
               type="button"
               data-testid="settings"
-              onclick="toggleEditMode()"
               aria-label="Settings"
             >
               ⚙ <span class="btn-label">Settings</span>
@@ -535,7 +535,6 @@
             id="applySettingsBtn"
             data-testid="apply-settings"
             type="button"
-            onclick="applyEditPanel()"
           >
             Apply
           </button>
@@ -543,7 +542,6 @@
             id="closeSettingsBtn"
             data-testid="close-settings"
             type="button"
-            onclick="toggleEditMode()"
           >
             Done
           </button>
@@ -565,7 +563,6 @@
               id="prevExerciseBtn"
               data-testid="prev-exercise"
               type="button"
-              onclick="prevExercise()"
             >
               ◀ Prev
             </button>
@@ -573,7 +570,6 @@
               id="nextExerciseBtn"
               data-testid="next-exercise"
               type="button"
-              onclick="nextExercise()"
             >
               Next ▶
             </button>
@@ -632,7 +628,6 @@
                     id="saveTimeBtn"
                     data-testid="save-time"
                     type="button"
-                    onclick="saveTime()"
                   >
                     Save Time
                   </button>
@@ -659,7 +654,6 @@
               data-testid="dismiss-water"
               type="button"
               class="dismiss"
-              onclick="dismissWaterBanner()"
             >
               Done
             </button>
@@ -669,7 +663,6 @@
               id="circuitPrevBtn"
               data-testid="prev-round"
               type="button"
-              onclick="circuitPrevRound()"
             >
               ◀ Prev Round
             </button>
@@ -677,7 +670,6 @@
               id="circuitNextBtn"
               data-testid="next-round"
               type="button"
-              onclick="circuitNextRound()"
             >
               Next Round ▶
             </button>
@@ -689,11 +681,10 @@
             id="saveWorkoutBtn"
             data-testid="save-workout"
             type="button"
-            onclick="saveWorkout()"
           >
             Save Workout
           </button>
-          <button id="timerBtn" data-testid="timer" type="button" onclick="resetTimer()">
+          <button id="timerBtn" data-testid="timer" type="button">
             Timer <span id="timer" data-testid="timer-display"></span>
           </button>
         </div>

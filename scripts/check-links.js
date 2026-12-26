@@ -29,6 +29,22 @@ if (!html.includes('src="src/app.js"')) {
   failures.push('index.html must load src/app.js');
 }
 
+if (!html.includes('href="manifest.webmanifest"')) {
+  failures.push('index.html must link manifest.webmanifest');
+}
+
+if (html.includes('onclick=') || html.includes('onchange=')) {
+  failures.push('index.html must not use inline event handlers');
+}
+
+if (html.includes("script-src-attr 'unsafe-inline'")) {
+  failures.push('CSP must not allow inline event handlers');
+}
+
+if (!fs.existsSync(path.join(root, 'sw.js'))) {
+  failures.push('sw.js must exist for offline cold starts');
+}
+
 if (!html.includes('id="beepSound"') || !html.includes('preload="none"')) {
   failures.push('index.html must include the beep audio with preload="none"');
 }
