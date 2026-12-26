@@ -11,7 +11,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` is the only CI command, after `npm ci`. It runs, in order: Prettier, ESLint, `tsc --noEmit`, html-validate, stylelint, codespell, actionlint, the local link check, workout JSON shape, tests with coverage, and the size budget.
+`npm run check` is the only CI command, after `npm ci`. It runs, in order: ESLint, `tsc --noEmit`, codespell, actionlint, the local link check, workout JSON shape, tests with coverage, and the size budget.
 
 `npm start` only serves `http://localhost:8080/`.
 
@@ -30,14 +30,10 @@ npm run check
 
 - `typescript` — `tsc --noEmit` with `checkJs` on `src/app.js`, `scripts/`, and `tests/`.
 - `eslint`, `@eslint/js`, `globals` — flat-config lint for the app and the node scripts.
-- `prettier` — formatting. Workout JSON is ignored.
-- `html-validate` — HTML checks that don't fight the existing markup.
-- `stylelint`, `stylelint-config-standard`, `postcss-html` — CSS inside `index.html`. Id selectors stay camelCase because the DOM ids do.
 - `codespell` (pip, `requirements-dev.txt`) — spelling. `scripts/spell.js` installs it into `.cache/` on first run. Not a site dependency.
 - `actionlint` — `scripts/actionlint.js` downloads the official 1.7.12 binary into `.cache/`. The npm wrappers were skipped because they unzip releases with a vulnerable `adm-zip`.
-- `husky`, `lint-staged` — pre-commit runs Prettier, ESLint, stylelint, html-validate, and `tsc --noEmit`. CI runs the full `npm run check`.
 - `@types/node` — types for the node scripts and tests under `checkJs`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` and `pull_request` with `permissions: contents: read`, Node 24, `npm ci`, then `npm run check`. Dependabot opens weekly grouped updates for npm, GitHub Actions, and the pip requirements.
+`.github/workflows/ci.yml` runs on `push` and `pull_request` with `permissions: contents: read`, Node 24, `npm ci`, then `npm run check`. Dependabot opens monthly grouped npm updates and weekly grouped GitHub Actions and pip updates. Version updates and security updates are grouped separately for each ecosystem.

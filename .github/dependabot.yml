@@ -4,9 +4,14 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       npm-dependencies:
+        applies-to: version-updates
+        patterns:
+          - '*'
+      npm-security-updates:
+        applies-to: security-updates
         patterns:
           - '*'
   - package-ecosystem: github-actions
@@ -15,6 +20,11 @@ updates:
       interval: weekly
     groups:
       github-actions:
+        applies-to: version-updates
+        patterns:
+          - '*'
+      github-actions-security-updates:
+        applies-to: security-updates
         patterns:
           - '*'
   - package-ecosystem: pip
@@ -23,5 +33,10 @@ updates:
       interval: weekly
     groups:
       python-tools:
+        applies-to: version-updates
+        patterns:
+          - '*'
+      python-tools-security-updates:
+        applies-to: security-updates
         patterns:
           - '*'
